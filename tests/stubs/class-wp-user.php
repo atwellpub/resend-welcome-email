@@ -27,13 +27,22 @@ class WP_User {
 	public $display_name = '';
 
 	/**
+	 * Email address.
+	 *
+	 * @var string
+	 */
+	public $user_email = '';
+
+	/**
 	 * Creates a user.
 	 *
 	 * @param int    $id           User ID.
 	 * @param string $display_name Display name.
+	 * @param string $user_email   Email address.
 	 */
-	public function __construct( int $id = 0, string $display_name = '' ) {
+	public function __construct( int $id = 0, string $display_name = '', string $user_email = '' ) {
 		$this->ID           = $id; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Core's property name.
 		$this->display_name = $display_name;
+		$this->user_email   = $user_email;
 	}
 }

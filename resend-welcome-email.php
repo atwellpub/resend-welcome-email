@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Resend Welcome Email
  * Plugin URI:        https://github.com/atwellpub/resend-welcome-email
- * Description:       Quickly send a new welcome email and password reset link for a user through the user's profile edit area.
+ * Description:       Resend a user's welcome email, with a fresh link to set their password, from the Users screen or their profile.
  * Version:           2.0.0
  * Requires at least: 5.3
  * Requires PHP:      7.4

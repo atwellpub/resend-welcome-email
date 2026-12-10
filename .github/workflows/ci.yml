@@ -88,3 +88,13 @@ jobs:
         run: wp-env start
       - name: End-to-end checks
         run: bash tests/e2e/run.sh
+      - name: POT file lists every translatable string
+        run: |
+          wp-env run cli --env-cwd=wp-content/plugins/resend-welcome-email \
+            wp i18n make-pot . .pot-check.pot --exclude=tests,vendor,bin,assets --skip-js
+          msgids() { grep -E '^msgid(_plural)? ' "$1" | sort -u; }
+          if ! diff <(msgids languages/resend-welcome-email.pot) <(msgids .pot-check.pot); then
+            echo "languages/resend-welcome-email.pot is out of date: '<' lines are only in it, '>' lines only in make-pot's output."
+            exit 1
+          fi
+          echo "POT file matches make-pot."

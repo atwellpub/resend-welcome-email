@@ -19,7 +19,7 @@ use Brain\Monkey\Functions;
 final class Plugin_Test extends Test_Case {
 
 	/**
-	 * Outside the admin, only the text domain loader is registered.
+	 * Outside the admin, only the text domain loader and the REST route are registered.
 	 */
 	public function test_register_outside_the_admin_adds_only_the_text_domain_loader() {
 		Functions\when( 'is_admin' )->justReturn( false );
@@ -35,16 +35,24 @@ final class Plugin_Test extends Test_Case {
 	}
 
 	/**
-	 * In the admin, the action, the screens and the notices are registered.
+	 * In the admin, the actions, the screens and the notices are registered.
 	 */
 	public function test_register_in_the_admin_adds_the_admin_services() {
 		Functions\when( 'is_admin' )->justReturn( true );
 
 		Actions\expectAdded( 'init' )->once();
+		Actions\expectAdded( 'rest_api_init' )->once();
 		Actions\expectAdded( 'admin_post_resend_welcome_email' )->once();
+		Filters\expectAdded( 'bulk_actions-users' )->once();
+		Filters\expectAdded( 'bulk_actions-users-network' )->once();
+		Filters\expectAdded( 'handle_bulk_actions-users' )->once();
+		Filters\expectAdded( 'handle_network_bulk_actions-users-network' )->once();
 		Filters\expectAdded( 'user_row_actions' )->once();
 		Filters\expectAdded( 'ms_user_row_actions' )->once();
-		Actions\expectAdded( 'personal_options' )->once();
+		Actions\expectAdded( 'edit_user_profile' )->once();
+		Actions\expectAdded( 'show_user_profile' )->once();
+		Actions\expectAdded( 'admin_enqueue_scripts' )->once();
+		Actions\expectAdded( 'personal_options' )->never();
 		Actions\expectAdded( 'admin_notices' )->once();
 		Actions\expectAdded( 'network_admin_notices' )->once();
 		Filters\expectAdded( 'removable_query_args' )->once();
@@ -83,7 +91,11 @@ final class Plugin_Test extends Test_Case {
 		$classes = array(
 			'Atwellpub\Resend_Welcome_Email\Plugin',
 			'Atwellpub\Resend_Welcome_Email\Welcome_Email',
+			'Atwellpub\Resend_Welcome_Email\Messages',
+			'Atwellpub\Resend_Welcome_Email\Rest_Controller',
 			'Atwellpub\Resend_Welcome_Email\Admin\Resend_Action',
+			'Atwellpub\Resend_Welcome_Email\Admin\Bulk_Action',
+			'Atwellpub\Resend_Welcome_Email\Admin\Notice_Store',
 			'Atwellpub\Resend_Welcome_Email\Admin\User_Screens',
 			'Atwellpub\Resend_Welcome_Email\Admin\Notices',
 		);

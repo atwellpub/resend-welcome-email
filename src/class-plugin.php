@@ -7,6 +7,8 @@
 
 namespace Atwellpub\Resend_Welcome_Email;
 
+use Atwellpub\Resend_Welcome_Email\Admin\Bulk_Action;
+use Atwellpub\Resend_Welcome_Email\Admin\Notice_Store;
 use Atwellpub\Resend_Welcome_Email\Admin\Notices;
 use Atwellpub\Resend_Welcome_Email\Admin\Resend_Action;
 use Atwellpub\Resend_Welcome_Email\Admin\User_Screens;
@@ -17,8 +19,9 @@ defined( 'ABSPATH' ) || exit;
  * Builds the plugin's objects and registers their hooks.
  *
  * Nothing here runs on construction: register() is the single place that
- * touches WordPress, and the admin services are only wired up for admin
- * requests, so REST, cron, WP-CLI and front-end requests pay nothing.
+ * touches WordPress. The REST route registers only when the REST API starts,
+ * and the admin services are only wired up for admin requests, so cron,
+ * WP-CLI and front-end requests pay next to nothing.
  *
  * @since 2.0.0
  */
@@ -51,15 +54,21 @@ final class Plugin {
 	public function register(): void {
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 
+		$messages = new Messages( $this->welcome_email );
+
+		( new Rest_Controller( $this->welcome_email, $messages ) )->register();
+
 		if ( ! is_admin() ) {
 			return;
 		}
 
-		$resend_action = new Resend_Action( $this->welcome_email );
+		$notice_store  = new Notice_Store();
+		$resend_action = new Resend_Action( $this->welcome_email, $notice_store );
 
 		$resend_action->register();
-		( new User_Screens( $resend_action ) )->register();
-		( new Notices() )->register();
+		( new Bulk_Action( $this->welcome_email, $notice_store ) )->register();
+		( new User_Screens( $resend_action, $messages ) )->register();
+		( new Notices( $notice_store, $messages ) )->register();
 	}
 
 	/**

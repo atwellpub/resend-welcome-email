@@ -1,17 +1,20 @@
 <?php
 /**
- * Tests for Notices.
+ * Tests for Notices and Notice_Store.
  *
  * @package Atwellpub\Resend_Welcome_Email
  */
 
 namespace Atwellpub\Resend_Welcome_Email\Tests\Unit;
 
+use Atwellpub\Resend_Welcome_Email\Admin\Notice_Store;
 use Atwellpub\Resend_Welcome_Email\Admin\Notices;
-use Atwellpub\Resend_Welcome_Email\Admin\Resend_Action;
+use Atwellpub\Resend_Welcome_Email\Messages;
+use Atwellpub\Resend_Welcome_Email\Welcome_Email;
+use Brain\Monkey\Functions;
 
 /**
- * Covers the outcome notices and the URL clean-up.
+ * Covers the one-time outcome store, the notice copy and the URL clean-up.
  */
 final class Notices_Test extends Test_Case {
 
@@ -23,12 +26,20 @@ final class Notices_Test extends Test_Case {
 	private Notices $notices;
 
 	/**
+	 * Store the notices read from.
+	 *
+	 * @var Notice_Store
+	 */
+	private Notice_Store $store;
+
+	/**
 	 * Creates the notices.
 	 */
 	protected function set_up() {
 		parent::set_up();
 
-		$this->notices = new Notices();
+		$this->store   = new Notice_Store();
+		$this->notices = new Notices( $this->store, new Messages( new Welcome_Email() ) );
 	}
 
 	/**
@@ -43,54 +54,140 @@ final class Notices_Test extends Test_Case {
 	}
 
 	/**
-	 * A sent status shows the success notice.
+	 * A stored outcome is shown once, then forgotten.
 	 */
-	public function test_sent_status_shows_a_success_notice() {
-		$this->request( array( Resend_Action::STATUS_ARG => Resend_Action::STATUS_SENT ) );
+	public function test_stored_outcome_is_shown_once() {
+		$key = $this->store->save( array( Welcome_Email::SENT => array( 2 ) ) );
+		$this->request( array( Notice_Store::ARG => $key ) );
 
-		$this->expectOutputString( '<div class="notice notice-success is-dismissible"><p>Welcome email sent!</p></div>' );
-
+		ob_start();
 		$this->notices->render();
+		$first = (string) ob_get_clean();
+
+		ob_start();
+		$this->notices->render();
+		$second = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'notice-success', $first );
+		$this->assertStringContainsString( 'Welcome email sent to Jane Cooper (jane@example.test).', $first );
+		$this->assertSame( '', $second );
 	}
 
 	/**
-	 * A throttled status shows a warning.
+	 * A crafted or stale key shows nothing and keeps the real outcome.
 	 */
-	public function test_throttled_status_shows_a_warning() {
-		$this->request( array( Resend_Action::STATUS_ARG => Resend_Action::STATUS_THROTTLED ) );
-
-		$this->expectOutputRegex( '#^<div class="notice notice-warning is-dismissible"><p>A welcome email was sent to this user moments ago#' );
-
-		$this->notices->render();
-	}
-
-	/**
-	 * Any other value shows nothing.
-	 */
-	public function test_unknown_status_shows_nothing() {
-		$this->request( array( Resend_Action::STATUS_ARG => '<b>sent</b>' ) );
+	public function test_wrong_key_shows_nothing() {
+		$this->store->save( array( Welcome_Email::SENT => array( 2 ) ) );
+		$this->request( array( Notice_Store::ARG => 'sent' ) );
 
 		$this->expectOutputString( '' );
-
 		$this->notices->render();
+
+		$this->assertNotNull( $this->store->take( self::UUID ) );
 	}
 
 	/**
-	 * No status shows nothing.
+	 * Another administrator's outcome is not shown to the current user.
 	 */
-	public function test_no_status_shows_nothing() {
-		$this->expectOutputString( '' );
+	public function test_outcome_belongs_to_the_administrator_who_sent() {
+		$this->store->save( array( Welcome_Email::SENT => array( 2 ) ) );
+		Functions\when( 'get_current_user_id' )->justReturn( 5 );
 
-		$this->notices->render();
+		$this->assertNull( $this->store->take( self::UUID ) );
 	}
 
 	/**
-	 * The status argument is added to the list WordPress strips.
+	 * The display name is escaped in the notice.
 	 */
-	public function test_status_argument_is_removable() {
+	public function test_notice_escapes_the_display_name() {
+		$this->users[2]->display_name = '<script>x</script>';
+		$this->request( array( Notice_Store::ARG => $this->store->save( array( Welcome_Email::SENT => array( 2 ) ) ) ) );
+
+		ob_start();
+		$this->notices->render();
+		$this->assertStringNotContainsString( '<script>', (string) ob_get_clean() );
+	}
+
+	/**
+	 * One user, throttled.
+	 */
+	public function test_single_throttled_user_gets_a_warning() {
+		$this->record_send( 2, 40 );
+
 		$this->assertSame(
-			array( 'updated', Resend_Action::STATUS_ARG ),
-			$this->notices->removable_query_args( array( 'updated' ) )
+			array(
+				'type'    => 'warning',
+				'message' => 'Jane Cooper got a welcome email moments ago, so another was not sent. Try again in 20 seconds.',
+			),
+			$this->notices->compose( array( Welcome_Email::THROTTLED => array( 2 ) ) )
 		);
+	}
+
+	/**
+	 * One user, failed.
+	 */
+	public function test_single_failed_user_gets_an_error() {
+		$notice = $this->notices->compose( array( Welcome_Email::FAILED => array( 2 ) ) );
+
+		$this->assertSame( 'error', $notice['type'] ?? '' );
+		$this->assertStringContainsString( 'could not be sent', $notice['message'] ?? '' );
+	}
+
+	/**
+	 * Several users, all sent.
+	 */
+	public function test_bulk_all_sent_is_a_success() {
+		$this->assertSame(
+			array(
+				'type'    => 'success',
+				'message' => 'Welcome email sent to 2 users: Jane Cooper and Marcus Lee.',
+			),
+			$this->notices->compose( array( Welcome_Email::SENT => array( 2, 3 ) ) )
+		);
+	}
+
+	/**
+	 * Several users, one skipped: one warning that says both.
+	 */
+	public function test_bulk_with_one_skipped_is_a_warning() {
+		$this->assertSame(
+			array(
+				'type'    => 'warning',
+				'message' => 'Welcome email sent to 1 user: Marcus Lee. Jane Cooper got a welcome email moments ago, so that one was skipped.',
+			),
+			$this->notices->compose(
+				array(
+					Welcome_Email::SENT      => array( 3 ),
+					Welcome_Email::THROTTLED => array( 2 ),
+				)
+			)
+		);
+	}
+
+	/**
+	 * Several users, none allowed: an error.
+	 */
+	public function test_bulk_with_nobody_allowed_is_an_error() {
+		$this->assertSame(
+			array(
+				'type'    => 'error',
+				'message' => 'You are not allowed to send a welcome email to Jane Cooper and Marcus Lee.',
+			),
+			$this->notices->compose( array( Welcome_Email::DENIED => array( 2, 3 ) ) )
+		);
+	}
+
+	/**
+	 * Users deleted since the send are dropped; nothing left means no notice.
+	 */
+	public function test_deleted_users_are_dropped() {
+		$this->assertNull( $this->notices->compose( array( Welcome_Email::SENT => array( 9 ) ) ) );
+	}
+
+	/**
+	 * The notice key is added to the arguments WordPress strips.
+	 */
+	public function test_notice_key_is_removable() {
+		$this->assertSame( array( 'message', 'resend_welcome_email_notice' ), $this->notices->removable_query_args( array( 'message' ) ) );
 	}
 }

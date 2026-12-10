@@ -12,7 +12,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: resend-welcome-email.php
-#: src/admin/class-user-screens.php:74
+#: src/admin/class-user-screens.php:126
 msgid "Resend Welcome Email"
 msgstr ""
 
@@ -23,7 +23,7 @@ msgstr ""
 
 #. Description of the plugin
 #: resend-welcome-email.php
-msgid "Quickly send a new welcome email and password reset link for a user through the user's profile edit area."
+msgid "Resend a user's welcome email, with a fresh link to set their password, from the Users screen or their profile."
 msgstr ""
 
 #. Author of the plugin
@@ -36,27 +36,105 @@ msgstr ""
 msgid "https://codeable.io/developers/hudson-atwell/?ref=99TG1"
 msgstr ""
 
-#: src/admin/class-resend-action.php:124
+#: src/admin/class-bulk-action.php:74
+#: src/admin/class-user-screens.php:99
+msgid "Resend welcome email"
+msgstr ""
+
+#: src/admin/class-resend-action.php:121
+#: src/class-rest-controller.php:114
 msgid "Sorry, you are not allowed to send a welcome email to this user."
 msgstr ""
 
 #. translators: %s: User's display name.
-#: src/admin/class-user-screens.php:70
+#: src/admin/class-user-screens.php:95
+#, php-format
 msgid "Resend welcome email to %s"
 msgstr ""
 
-#: src/admin/class-user-screens.php:94
+#: src/admin/class-user-screens.php:120
+#: src/admin/class-user-screens.php:123
 msgid "Welcome Email"
 msgstr ""
 
-#: src/admin/class-user-screens.php:96
-msgid "Send New"
+#: src/admin/class-user-screens.php:157
+msgid "Sending…"
 msgstr ""
 
-#: src/admin/class-notices.php:38
-msgid "Welcome email sent!"
+#: src/admin/class-user-screens.php:158
+msgid "The email could not be sent. Your site's mail settings may need attention."
 msgstr ""
 
-#: src/admin/class-notices.php:43
-msgid "A welcome email was sent to this user moments ago, so another one was not sent. Please wait a little before trying again."
+#. translators: 1: User's display name, 2: their email address, 3: how long the link works, such as "24 hours".
+#: src/class-messages.php:51
+#, php-format
+msgid "Welcome email sent to %1$s (%2$s). Its link to set a password works for %3$s, and earlier links no longer work."
+msgstr ""
+
+#. translators: 1: Number of users, 2: their display names as a list.
+#: src/class-messages.php:70
+#, php-format
+msgid "Welcome email sent to %1$s user: %2$s."
+msgid_plural "Welcome email sent to %1$s users: %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: User's display name, 2: time to wait, such as "20 seconds".
+#: src/class-messages.php:86
+#, php-format
+msgid "%1$s got a welcome email moments ago, so another was not sent. Try again in %2$s."
+msgstr ""
+
+#. translators: %s: Display names as a list.
+#: src/class-messages.php:102
+#, php-format
+msgid "%s got a welcome email moments ago, so that one was skipped."
+msgid_plural "%s got welcome emails moments ago, so those were skipped."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: Display names as a list.
+#: src/class-messages.php:117
+#, php-format
+msgid "The welcome email to %s could not be sent. Your site's mail settings may need attention."
+msgstr ""
+
+#. translators: %s: Display names as a list.
+#: src/class-messages.php:132
+#, php-format
+msgid "You are not allowed to send a welcome email to %s."
+msgstr ""
+
+#: src/class-messages.php:152
+msgid "a former user"
+msgstr ""
+
+#. translators: %s: Display name of the person who sent it.
+#: src/class-messages.php:157
+#, php-format
+msgid "Last sent just now by %s."
+msgstr ""
+
+#. translators: 1: Date, 2: display name of the person who sent it.
+#: src/class-messages.php:164
+#, php-format
+msgid "Last sent %1$s by %2$s."
+msgstr ""
+
+#. translators: %s: User's display name.
+#: src/class-messages.php:180
+#, php-format
+msgid "Send %s the welcome email again, with a new link to set their password. Any earlier link stops working."
+msgstr ""
+
+#. translators: %s: Number of hours.
+#: src/class-messages.php:198
+#, php-format
+msgid "%s hour"
+msgid_plural "%s hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/class-rest-controller.php:78
+msgid "ID of the user to send the welcome email to."
 msgstr ""

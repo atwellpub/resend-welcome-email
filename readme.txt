@@ -9,22 +9,32 @@ Tested up to: 7.2
 Stable Tag: 2.0.0
 Requires PHP: 7.4
 
-Quickly send a new welcome email and password reset link for a user through the user's profile edit area.
+Resend a user's welcome email, with a fresh link to set their password, from the Users screen or their profile.
 
 == Description ==
 
-This tool was developed to quickly send a user a new password reset link via email when they are having trouble logging in.
+This tool was developed to quickly send a user a new password reset link via email when they are having trouble logging in. It sends WordPress's own welcome email again, the one with the user's login details, for people who never set a password.
 
-The link appears in each user's row on the Users screen (single site and network) and as "Welcome Email: Send New" in the Personal Options section of a user's profile. Only users who can edit that user see it.
+It sits beside WordPress's own password reset controls:
+
+* **Users screen:** "Resend welcome email" in each user's row, and in the Bulk actions menu to send to several users at once. Works on single sites and on the network Users screen.
+* **Edit User screen:** a "Resend Welcome Email" button under "Send Reset Link" in Account Management. It sends without leaving the page and shows when the email was last sent, and by whom.
+
+After each send, a notice names the recipient and says how long the new link works. Earlier links stop working. Only people who can edit that user see the controls.
+
+The email goes to the user only. A second send to the same user within a minute is skipped, so a double click cannot break the link that was just sent.
 
 = Developers & Designers =
 
 This extension has a public GitHub page where users can contribute fixes and improvements.
 
-Two hooks are available:
+Three hooks are available:
 
 * `resend_welcome_email_sent` (action) fires after a welcome email is resent, with the recipient's `WP_User` and the sender's user ID. Use it for audit logging.
+* `resend_welcome_email_notify` (filter) sets who receives the email: `'user'` (the default) or `'both'` to copy the site administrator, as 1.x did.
 * `resend_welcome_email_throttle_seconds` (filter) sets how long to wait before the same user can be sent another welcome email. The default is 60 seconds; return 0 to turn the wait off.
+
+The Edit User screen sends through a REST route, `POST /wp-json/resend-welcome-email/v1/users/{id}/send`, which needs the same permissions as the buttons.
 
 [Follow Development on GitHub](https://github.com/atwellpub/resend-welcome-email "Follow & Contribute to core development on GitHub")
 
@@ -49,7 +59,7 @@ Please open a issue on GitHub if you run into an issue. I am accepting pull requ
 == Upgrade Notice ==
 
 = 2.0.0 =
-Security release, and a rewrite. Fixes a cross-site request forgery issue in the resend link. Requires PHP 7.4 or later.
+Security release, and a rewrite. Fixes a cross-site request forgery issue in the resend link. The site administrator no longer gets a copy of each resend; the `resend_welcome_email_notify` filter brings it back. Requires PHP 7.4 or later.
 
 = 1.2.0 =
 Security release. Fixes a cross-site request forgery issue in the resend link. Update as soon as possible.
@@ -59,10 +69,18 @@ Security release. Fixes a cross-site request forgery issue in the resend link. U
 = 2.0.0 =
 * Security: Includes the CSRF fix from 1.2.0. The resend link carries a nonce bound to the recipient, and the request is refused with a 403 unless the nonce, the recipient and the sender's permissions all check out.
 * Security: A second resend to the same user within 60 seconds is skipped, so a double click no longer invalidates the reset link that was just sent.
-* Rewritten as namespaced, object-oriented PHP following the WordPress Coding Standards, with PHPCS, PHPStan and PHPUnit run in CI.
+* The resend control now sits beside WordPress's own password reset controls. On the Edit User screen it is a button under "Send Reset Link" in Account Management, replacing the "Send New" link in Personal Options, and it sends without leaving the page.
+* Adds a "Resend welcome email" bulk action to the Users screen.
+* Notices now name the recipient, say how long the new link works, and report users who were skipped. They show once and cannot be faked with a crafted URL.
+* The Edit User screen shows when the welcome email was last sent, and by whom. Deleting the plugin removes these records.
+* The site administrator no longer receives a "New User Registration" copy of each resend, as the user is not new. Use the `resend_welcome_email_notify` filter to keep it.
+* Users whose password may not be reset are no longer offered a resend, since the email's link could not be created.
+* If WordPress cannot send the email, the screen now says so instead of reporting success.
+* Labels now use sentence case to match WordPress ("Resend welcome email"). The bundled French and Slovak translations cover the 1.x strings only, so the new strings show in English until they are translated on translate.wordpress.org.
+* Rewritten as namespaced, object-oriented PHP following the WordPress Coding Standards, with PHPCS, PHPStan, PHPUnit and end-to-end tests against the latest WordPress run in CI.
 * The resend request now goes through admin-post.php and returns to the screen it came from, so reloading the page no longer sends another email.
 * Adds the link to the network admin Users screen on multisite.
-* Adds the `resend_welcome_email_sent` action and the `resend_welcome_email_throttle_seconds` filter.
+* Adds the `resend_welcome_email_sent` action and the `resend_welcome_email_notify` and `resend_welcome_email_throttle_seconds` filters, and a REST route for the Edit User screen.
 * Bundled translations now load on `init`, as WordPress 6.7 and later expect.
 * Requires PHP 7.4 and WordPress 5.3 or later.
 * Removed: the global `Resend_Welcome_Email` class, the `Load_Resend_Welcome_Email()` function and the `RESEND_WELCOME_EMAIL_*` constants. Code that used them should use the hooks above.

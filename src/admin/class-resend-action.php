@@ -1,6 +1,6 @@
 <?php
 /**
- * The "resend welcome email" admin action.
+ * The "resend welcome email" link and the request it makes.
  *
  * @package Atwellpub\Resend_Welcome_Email
  */
@@ -13,12 +13,15 @@ use WP_User;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Builds the nonced link for the action and handles the request it makes.
+ * Builds the nonced link for one user and handles the request it makes.
  *
  * The link goes to admin-post.php, which fires admin_post_{action} for
  * logged-in users only. The handler verifies the per-user nonce before
- * anything else, then the capability, then the throttle, sends, and
- * redirects back with a status the Notices class turns into a message.
+ * anything else, then the capability, then sends, stores the outcome and
+ * redirects back with a one-time key the Notices class reads.
+ *
+ * The profile screen sends through the REST route instead when JavaScript
+ * runs; this link is its fallback, and the Users list row action.
  *
  * @since 2.0.0
  */
@@ -30,21 +33,6 @@ final class Resend_Action {
 	public const ACTION = 'resend_welcome_email';
 
 	/**
-	 * Query argument that carries the outcome back to the referring screen.
-	 */
-	public const STATUS_ARG = 'resend_welcome_email_status';
-
-	/**
-	 * Status: the email was sent.
-	 */
-	public const STATUS_SENT = 'sent';
-
-	/**
-	 * Status: an email went to this user moments ago, so none was sent.
-	 */
-	public const STATUS_THROTTLED = 'throttled';
-
-	/**
 	 * Sends welcome emails and decides who may send them.
 	 *
 	 * @var Welcome_Email
@@ -52,12 +40,21 @@ final class Resend_Action {
 	private Welcome_Email $welcome_email;
 
 	/**
+	 * Carries the outcome to the next screen.
+	 *
+	 * @var Notice_Store
+	 */
+	private Notice_Store $notices;
+
+	/**
 	 * Sets up the action.
 	 *
 	 * @param Welcome_Email $welcome_email Welcome email service.
+	 * @param Notice_Store  $notices       Pending notice store.
 	 */
-	public function __construct( Welcome_Email $welcome_email ) {
+	public function __construct( Welcome_Email $welcome_email, Notice_Store $notices ) {
 		$this->welcome_email = $welcome_email;
+		$this->notices       = $notices;
 	}
 
 	/**
@@ -103,13 +100,13 @@ final class Resend_Action {
 	}
 
 	/**
-	 * Verifies and carries out the current request.
+	 * Verifies and carries out the current request, and stores its outcome.
 	 *
 	 * Ends the request with a 403 through wp_die() when the nonce is missing,
 	 * invalid or minted for another user, when the user does not exist, or
 	 * when the current user may not send to them.
 	 *
-	 * @return string One of the STATUS_* constants.
+	 * @return string One-time key for the stored outcome.
 	 */
 	public function process(): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The nonce is bound to this ID and verified on the next line.
@@ -117,9 +114,9 @@ final class Resend_Action {
 
 		check_admin_referer( self::nonce_action( $user_id ) );
 
-		$user = $user_id > 0 ? get_userdata( $user_id ) : false;
+		$outcome = $this->welcome_email->attempt( $user_id );
 
-		if ( ! $user instanceof WP_User || ! $this->welcome_email->can_send( $user->ID ) ) {
+		if ( Welcome_Email::DENIED === $outcome ) {
 			wp_die(
 				esc_html__( 'Sorry, you are not allowed to send a welcome email to this user.', 'resend-welcome-email' ),
 				'',
@@ -130,27 +127,21 @@ final class Resend_Action {
 			);
 		}
 
-		if ( $this->welcome_email->is_throttled( $user->ID ) ) {
-			return self::STATUS_THROTTLED;
-		}
-
-		$this->welcome_email->send( $user );
-
-		return self::STATUS_SENT;
+		return $this->notices->save( array( $outcome => array( $user_id ) ) );
 	}
 
 	/**
-	 * Returns the screen to go back to, with the outcome attached.
+	 * Returns the screen to go back to, with the notice key attached.
 	 *
-	 * @param string $status One of the STATUS_* constants.
+	 * @param string $key One-time notice key.
 	 *
 	 * @return string Same-site URL for wp_safe_redirect().
 	 */
-	public function redirect_url( string $status ): string {
+	public function redirect_url( string $key ): string {
 		$referer = wp_get_referer();
 		$base    = false !== $referer ? $referer : self_admin_url( 'users.php' );
 
-		return add_query_arg( array( self::STATUS_ARG => $status ), $base );
+		return add_query_arg( array( Notice_Store::ARG => $key ), $base );
 	}
 
 	/**

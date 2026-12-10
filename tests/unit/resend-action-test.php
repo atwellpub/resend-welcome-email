@@ -7,6 +7,7 @@
 
 namespace Atwellpub\Resend_Welcome_Email\Tests\Unit;
 
+use Atwellpub\Resend_Welcome_Email\Admin\Notice_Store;
 use Atwellpub\Resend_Welcome_Email\Admin\Resend_Action;
 use Atwellpub\Resend_Welcome_Email\Tests\WP_Die_Exception;
 use Atwellpub\Resend_Welcome_Email\Welcome_Email;
@@ -14,7 +15,7 @@ use Brain\Monkey\Functions;
 use WP_User;
 
 /**
- * Covers the link, the request checks, and the redirect.
+ * Covers the link, the request checks, the stored outcome and the redirect.
  *
  * The first three request tests replay the steps of the December 2026
  * CSRF report against 1.1.9: no nonce, an invalid nonce, and a user
@@ -30,21 +31,20 @@ final class Resend_Action_Test extends Test_Case {
 	private Resend_Action $action;
 
 	/**
-	 * Sets up two existing users, 2 and 3, and no recent sends.
+	 * Store the action writes to.
+	 *
+	 * @var Notice_Store
+	 */
+	private Notice_Store $store;
+
+	/**
+	 * Creates the action.
 	 */
 	protected function set_up() {
 		parent::set_up();
 
-		Functions\when( 'get_userdata' )->alias(
-			static function ( $user_id ) {
-				return in_array( $user_id, array( 2, 3 ), true ) ? new WP_User( $user_id ) : false;
-			}
-		);
-		Functions\when( 'get_site_transient' )->justReturn( false );
-		Functions\when( 'set_site_transient' )->justReturn( true );
-		Functions\when( 'get_current_user_id' )->justReturn( 1 );
-
-		$this->action = new Resend_Action( new Welcome_Email() );
+		$this->store  = new Notice_Store();
+		$this->action = new Resend_Action( new Welcome_Email(), $this->store );
 	}
 
 	/**
@@ -107,12 +107,7 @@ final class Resend_Action_Test extends Test_Case {
 	 */
 	public function test_user_without_permission_is_refused_even_with_a_valid_nonce() {
 		$this->deny_everything();
-		$this->request(
-			array(
-				'user_id'  => '2',
-				'_wpnonce' => 'nonce-for-resend_welcome_email_2',
-			)
-		);
+		$this->valid_request_for( 2 );
 
 		$this->assert_refused_without_sending();
 	}
@@ -137,12 +132,7 @@ final class Resend_Action_Test extends Test_Case {
 	 */
 	public function test_edit_users_alone_does_not_reach_a_protected_user() {
 		$this->allow_editing( 3 );
-		$this->request(
-			array(
-				'user_id'  => '2',
-				'_wpnonce' => 'nonce-for-resend_welcome_email_2',
-			)
-		);
+		$this->valid_request_for( 2 );
 
 		$this->assert_refused_without_sending();
 	}
@@ -152,12 +142,7 @@ final class Resend_Action_Test extends Test_Case {
 	 */
 	public function test_unknown_user_is_refused() {
 		$this->allow_editing( 9 );
-		$this->request(
-			array(
-				'user_id'  => '9',
-				'_wpnonce' => 'nonce-for-resend_welcome_email_9',
-			)
-		);
+		$this->valid_request_for( 9 );
 
 		$this->assert_refused_without_sending();
 	}
@@ -173,38 +158,29 @@ final class Resend_Action_Test extends Test_Case {
 	}
 
 	/**
-	 * A valid request sends to the user and the administrator.
+	 * A valid request sends and stores the outcome behind a one-time key.
 	 */
-	public function test_valid_request_sends_and_reports_sent() {
+	public function test_valid_request_sends_and_stores_the_outcome() {
 		$this->allow_editing( 2 );
-		$this->request(
-			array(
-				'user_id'  => '2',
-				'_wpnonce' => 'nonce-for-resend_welcome_email_2',
-			)
-		);
+		$this->valid_request_for( 2 );
+		Functions\expect( 'wp_new_user_notification' )->once()->with( 2, null, 'user' );
 
-		Functions\expect( 'wp_new_user_notification' )->once()->with( 2, null, 'both' );
+		$key = $this->action->process();
 
-		$this->assertSame( Resend_Action::STATUS_SENT, $this->action->process() );
+		$this->assertSame( self::UUID, $key );
+		$this->assertSame( array( Welcome_Email::SENT => array( 2 ) ), $this->store->take( $key ) );
 	}
 
 	/**
-	 * A repeat inside the throttle window is reported, not sent.
+	 * A repeat inside the throttle window is stored as throttled, not sent.
 	 */
 	public function test_repeat_inside_the_throttle_window_is_not_sent() {
 		$this->allow_editing( 2 );
-		$this->request(
-			array(
-				'user_id'  => '2',
-				'_wpnonce' => 'nonce-for-resend_welcome_email_2',
-			)
-		);
-
-		Functions\when( 'get_site_transient' )->justReturn( 1765000000 );
+		$this->valid_request_for( 2 );
+		$this->record_send( 2, 10 );
 		Functions\expect( 'wp_new_user_notification' )->never();
 
-		$this->assertSame( Resend_Action::STATUS_THROTTLED, $this->action->process() );
+		$this->assertSame( array( Welcome_Email::THROTTLED => array( 2 ) ), $this->store->take( $this->action->process() ) );
 	}
 
 	/**
@@ -214,8 +190,8 @@ final class Resend_Action_Test extends Test_Case {
 		Functions\when( 'wp_get_referer' )->justReturn( 'https://example.test/wp-admin/users.php?paged=2' );
 
 		$this->assertSame(
-			'https://example.test/wp-admin/users.php?paged=2&resend_welcome_email_status=sent',
-			$this->action->redirect_url( Resend_Action::STATUS_SENT )
+			'https://example.test/wp-admin/users.php?paged=2&resend_welcome_email_notice=' . self::UUID,
+			$this->action->redirect_url( self::UUID )
 		);
 	}
 
@@ -226,13 +202,27 @@ final class Resend_Action_Test extends Test_Case {
 		Functions\when( 'wp_get_referer' )->justReturn( false );
 
 		$this->assertSame(
-			'https://example.test/wp-admin/users.php?resend_welcome_email_status=throttled',
-			$this->action->redirect_url( Resend_Action::STATUS_THROTTLED )
+			'https://example.test/wp-admin/users.php?resend_welcome_email_notice=' . self::UUID,
+			$this->action->redirect_url( self::UUID )
 		);
 	}
 
 	/**
-	 * Asserts the current request ends in a 403 and sends nothing.
+	 * Simulates a request with a valid nonce for one user.
+	 *
+	 * @param int $user_id Recipient.
+	 */
+	private function valid_request_for( int $user_id ): void {
+		$this->request(
+			array(
+				'user_id'  => (string) $user_id,
+				'_wpnonce' => 'nonce-for-resend_welcome_email_' . $user_id,
+			)
+		);
+	}
+
+	/**
+	 * Asserts the current request ends in a 403, sends nothing and stores nothing.
 	 */
 	private function assert_refused_without_sending(): void {
 		Functions\expect( 'wp_new_user_notification' )->never();
@@ -241,6 +231,7 @@ final class Resend_Action_Test extends Test_Case {
 			$this->action->process();
 		} catch ( WP_Die_Exception $refusal ) {
 			$this->assertSame( 403, $refusal->getCode() );
+			$this->assertSame( array(), $this->site_transients );
 			return;
 		}
 

@@ -88,7 +88,8 @@ final class Rest_Controller {
 	/**
 	 * Whether the current user may send to the user in the route.
 	 *
-	 * @param WP_REST_Request<array<string, mixed>> $request Request.
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 *
 	 * @return bool Whether the request may go ahead.
 	 */
@@ -99,7 +100,8 @@ final class Rest_Controller {
 	/**
 	 * Sends the email and reports the outcome.
 	 *
-	 * @param WP_REST_Request<array<string, mixed>> $request Request.
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 *
 	 * @return WP_REST_Response|WP_Error 200 when sent; 403, 429 or 500 otherwise.
 	 */

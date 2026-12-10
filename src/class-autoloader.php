@@ -12,10 +12,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Maps namespaced classes to files named the WordPress way.
  *
- * Atwellpub\Resend_Welcome_Email\Admin\Resend_Action resolves to
- * src/admin/class-resend-action.php: each namespace segment becomes a
- * lowercase, hyphenated folder, and the class becomes class-{name}.php.
- * Keeping the plugin dependency-free means no vendor/ folder ships.
+ * Admin\Resend_Action resolves to src/admin/class-resend-action.php. The
+ * plugin has no Composer runtime dependencies, so no vendor/ folder ships.
  *
  * @since 2.0.0
  */

@@ -12,11 +12,10 @@ use WP_User;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Builds every sentence the plugin shows, in one place.
+ * Builds every sentence the plugin shows, so notices, the profile row and
+ * the REST route word each outcome the same way.
  *
- * Returns plain text: callers escape it for where it is printed. The Users
- * screen notices, the profile row and the REST route share these, so the
- * same event always reads the same way.
+ * Returns plain text; callers escape it where they print it.
  *
  * @since 2.0.0
  */

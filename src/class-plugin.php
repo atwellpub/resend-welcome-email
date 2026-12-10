@@ -18,10 +18,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Builds the plugin's objects and registers their hooks.
  *
- * Nothing here runs on construction: register() is the single place that
- * touches WordPress. The REST route registers only when the REST API starts,
- * and the admin services are only wired up for admin requests, so cron,
- * WP-CLI and front-end requests pay next to nothing.
+ * Only register() touches WordPress. Admin services load on admin requests
+ * only, so cron, WP-CLI and front-end requests do almost no work.
  *
  * @since 2.0.0
  */
@@ -74,9 +72,9 @@ final class Plugin {
 	/**
 	 * Loads the translations bundled in /languages.
 	 *
-	 * Runs on init, not earlier, because WordPress 6.7 and later warn when a
-	 * text domain is loaded before the current user and locale are known.
-	 * Language packs from translate.wordpress.org load on their own.
+	 * Hooked to init because WordPress 6.7 and later warn about loading a text
+	 * domain any earlier. Language packs from translate.wordpress.org load on
+	 * their own.
 	 */
 	public function load_textdomain(): void {
 		load_plugin_textdomain(

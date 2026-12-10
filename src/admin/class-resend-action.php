@@ -13,15 +13,11 @@ use WP_User;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Builds the nonced link for one user and handles the request it makes.
+ * Builds the nonced admin-post.php link for one user and handles it.
  *
- * The link goes to admin-post.php, which fires admin_post_{action} for
- * logged-in users only. The handler verifies the per-user nonce before
- * anything else, then the capability, then sends, stores the outcome and
- * redirects back with a one-time key the Notices class reads.
- *
- * The profile screen sends through the REST route instead when JavaScript
- * runs; this link is its fallback, and the Users list row action.
+ * The handler checks the per-user nonce first, then the capability, then
+ * sends and redirects back with a one-time notice key. The link is the
+ * Users list row action and the profile button's no-JavaScript fallback.
  *
  * @since 2.0.0
  */
@@ -65,10 +61,8 @@ final class Resend_Action {
 	}
 
 	/**
-	 * Returns the nonced action URL for a user.
-	 *
-	 * The URL is returned unescaped for its context: escape it with esc_url()
-	 * where it is printed.
+	 * Returns the nonced action URL for a user, unescaped: print it through
+	 * esc_url().
 	 *
 	 * @param WP_User $user Recipient.
 	 *
@@ -102,9 +96,8 @@ final class Resend_Action {
 	/**
 	 * Verifies and carries out the current request, and stores its outcome.
 	 *
-	 * Ends the request with a 403 through wp_die() when the nonce is missing,
-	 * invalid or minted for another user, when the user does not exist, or
-	 * when the current user may not send to them.
+	 * Ends the request with a 403 when the nonce is not for this user ID, or
+	 * when the current user may not send to the user.
 	 *
 	 * @return string One-time key for the stored outcome.
 	 */

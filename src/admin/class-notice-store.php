@@ -12,10 +12,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Keeps one pending outcome per administrator, behind a one-time key.
  *
- * The redirect carries only the key. The outcome itself stays on the server,
- * so a crafted URL cannot make the screen claim that an email was sent. A
- * site transient is used because the network Users screen and the site that
- * handles admin-post.php can differ on multisite.
+ * The redirect carries only the key and the outcome stays on the server, so
+ * a crafted URL cannot fake a "sent" notice. It is a site transient because
+ * on multisite the network Users screen and admin-post.php's site can differ.
  *
  * @since 2.0.0
  */

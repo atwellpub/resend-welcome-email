@@ -50,10 +50,9 @@ final class Welcome_Email {
 	/**
 	 * Whether the current user may send a welcome email to a user.
 	 *
-	 * Needs edit_users plus edit_user for the target. The second check goes
-	 * through map_meta_cap(), so on multisite a site administrator cannot
-	 * reach a super admin's inbox. A user whose password may not be reset
-	 * cannot be sent one either: the email's link would not be created.
+	 * Needs edit_users, and edit_user for the target; map_meta_cap() keeps a
+	 * site administrator away from a super admin on multisite. Users whose
+	 * password may not be reset are refused, as the link could not be made.
 	 *
 	 * @param int $user_id Recipient's user ID.
 	 *

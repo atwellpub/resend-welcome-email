@@ -58,7 +58,7 @@ final class Notices {
 	 * Prints the notice for the key in the URL, if it is the current user's.
 	 */
 	public function render(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only: the key just looks up this user's own stored outcome, once.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only: the key looks up this user's own stored outcome, once.
 		$key     = isset( $_GET[ Notice_Store::ARG ] ) && is_string( $_GET[ Notice_Store::ARG ] ) ? sanitize_key( $_GET[ Notice_Store::ARG ] ) : '';
 		$results = $this->store->take( $key );
 

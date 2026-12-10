@@ -18,4 +18,5 @@ composer.lock
 phpcs.xml.dist
 phpstan.neon.dist
 phpunit.xml.dist
+README.md
 resend-welcome-email-svn.lnk

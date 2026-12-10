@@ -19,12 +19,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Puts the resend control beside WordPress's own password reset controls.
  *
- * On the profile, the row is printed in its own section, because core has
- * no hook inside the Account Management table. The script moves it under
- * core's "Password Reset" row and sends in place through the REST route.
- * Without JavaScript the row stays where it is printed and its button is a
- * plain nonced link. Whether the control appears at all is decided by
- * Resend_Action.
+ * Core has no hook inside the profile's Account Management table, so the
+ * row prints in its own section and profile.js moves it under "Password
+ * Reset". Resend_Action::url() decides whether the control shows at all.
  *
  * @since 2.0.0
  */

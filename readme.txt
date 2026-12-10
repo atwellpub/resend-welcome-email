@@ -3,7 +3,7 @@ Contributors: adbox, ramiy, jazbek, afragen, titus, tbnv
 Donate link: hudson.atwell@gmail.com
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
-Tags: users, welcome-email, user-management, support
+Tags: users, welcome-email, user-management, password-reset
 Requires at least: 5.3
 Tested up to: 7.2
 Stable Tag: 2.0.0
@@ -13,7 +13,7 @@ Resend a user's welcome email, with a fresh link to set their password, from the
 
 == Description ==
 
-This tool was developed to quickly send a user a new password reset link via email when they are having trouble logging in. It sends WordPress's own welcome email again, the one with the user's login details, for people who never set a password.
+When a user is having trouble logging in, or never set a password, this plugin sends them WordPress's own welcome email again, the one with their login details and a fresh link to set their password.
 
 It sits beside WordPress's own password reset controls:
 
@@ -24,11 +24,9 @@ After each send, a notice names the recipient and says how long the new link wor
 
 The email goes to the user only. A second send to the same user within a minute is skipped, so a double click cannot break the link that was just sent.
 
-= Developers & Designers =
+= For developers =
 
-This extension has a public GitHub page where users can contribute fixes and improvements.
-
-Three hooks are available:
+The plugin is developed on GitHub, where you can report issues and send pull requests. Three hooks are available:
 
 * `resend_welcome_email_sent` (action) fires after a welcome email is resent, with the recipient's `WP_User` and the sender's user ID. Use it for audit logging.
 * `resend_welcome_email_notify` (filter) sets who receives the email: `'user'` (the default) or `'both'` to copy the site administrator, as 1.x did.
@@ -36,30 +34,31 @@ Three hooks are available:
 
 The Edit User screen sends through a REST route, `POST /wp-json/resend-welcome-email/v1/users/{id}/send`, which needs the same permissions as the buttons.
 
-[Follow Development on GitHub](https://github.com/atwellpub/resend-welcome-email "Follow & Contribute to core development on GitHub")
+[Follow Development on GitHub](https://github.com/atwellpub/resend-welcome-email "Follow and contribute on GitHub")
 
 [Follow Developer on Twitter](https://twitter.com/atwellpub "Follow the developer on Twitter")
 
-= Contributors =
+= Credits =
 
-[Tibor Repček](https://github.com/tiborepcek/ "Tibor Repček on GitHub") - translation into slovak language (slovenčina)
-[Thibaut Ninove](https://twitter.com/tbnv "Thibaut Ninove on Twitter") - French translation
+* [Arlyansyah707](https://github.com/Arlyansyah707) responsibly reported the cross-site request forgery issue fixed in 1.2.0.
+* [Tibor Repček](https://github.com/tiborepcek/ "Tibor Repček on GitHub") translated the plugin into Slovak (slovenčina).
+* [Thibaut Ninove](https://twitter.com/tbnv "Thibaut Ninove on Twitter") translated it into French.
 
 == Installation ==
 
-1. Upload `resend-welcome-email` folder to the `/wp-content/plugins/` directory
-1. Activate the plugin through the 'Plugins' menu in WordPress
+1. Upload the `resend-welcome-email` folder to the `/wp-content/plugins/` directory, or install the plugin from the Plugins screen in WordPress.
+1. Activate it on the Plugins screen.
 
 == Frequently Asked Questions ==
 
-= Do you provide support for this plugin =
+= Do you provide support for this plugin? =
 
-Please open a issue on GitHub if you run into an issue. I am accepting pull requests too, so fire away.
+Please [open an issue on GitHub](https://github.com/atwellpub/resend-welcome-email/issues) if you run into a problem. I am accepting pull requests too, so fire away.
 
 == Upgrade Notice ==
 
 = 2.0.0 =
-Security release, and a rewrite. Fixes a cross-site request forgery issue in the resend link. The site administrator no longer gets a copy of each resend; the `resend_welcome_email_notify` filter brings it back. Requires PHP 7.4 or later.
+Security release, and a rewrite. Fixes a cross-site request forgery issue in the resend link. The site administrator no longer gets a copy of each resend; the resend_welcome_email_notify filter brings it back. Requires PHP 7.4 or later.
 
 = 1.2.0 =
 Security release. Fixes a cross-site request forgery issue in the resend link. Update as soon as possible.
@@ -68,7 +67,7 @@ Security release. Fixes a cross-site request forgery issue in the resend link. U
 
 = 2.0.0 =
 * Security: Includes the CSRF fix from 1.2.0. The resend link carries a nonce bound to the recipient, and the request is refused with a 403 unless the nonce, the recipient and the sender's permissions all check out.
-* Security: A second resend to the same user within 60 seconds is skipped, so a double click no longer invalidates the reset link that was just sent.
+* A second resend to the same user within 60 seconds is skipped, so a double click no longer invalidates the reset link that was just sent.
 * The resend control now sits beside WordPress's own password reset controls. On the Edit User screen it is a button under "Send Reset Link" in Account Management, replacing the "Send New" link in Personal Options, and it sends without leaving the page.
 * Adds a "Resend welcome email" bulk action to the Users screen.
 * Notices now name the recipient, say how long the new link works, and report users who were skipped. They show once and cannot be faked with a crafted URL.

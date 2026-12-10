@@ -1,6 +1,6 @@
 {
 	"name": "atwellpub/resend-welcome-email",
-	"description": "Quickly send a new welcome email and password reset link for a user through the user's profile edit area.",
+	"description": "Resend a user's welcome email, with a fresh link to set their password, from the Users screen or their profile.",
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",
 	"authors": [

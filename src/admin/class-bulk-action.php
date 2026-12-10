@@ -14,9 +14,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Adds the bulk action beside core's "Send password reset" and handles it.
  *
- * Each selected user is checked on its own: users the current user may not
- * edit are reported, users sent one moments ago are skipped, and the rest
- * are sent. Nothing is refused as a whole once the nonce is good.
+ * Once the nonce checks out, each selected user gets their own outcome:
+ * sent, skipped as sent moments ago, or reported as not allowed.
  *
  * @since 2.0.0
  */
@@ -89,14 +88,10 @@ final class Bulk_Action {
 	}
 
 	/**
-	 * Prints the nonce the site Users screen sends with the bulk action.
+	 * Prints the plugin's nonce into the site Users form, above the table.
 	 *
-	 * For a bulk action it does not know, users.php first redirects to itself
-	 * without _wpnonce and _wp_http_referer, and only then fires
-	 * handle_bulk_actions-users, so the list table's own nonce never reaches
-	 * the handler. A field of the plugin's own survives that redirect. The
-	 * hook fires inside the Users list form, above and below the table; the
-	 * field is printed once.
+	 * For a bulk action it does not know, users.php redirects without _wpnonce
+	 * before firing handle_bulk_actions-users. This field survives the redirect.
 	 *
 	 * @param string $which Table navigation being printed: 'top' or 'bottom'.
 	 */
@@ -111,9 +106,7 @@ final class Bulk_Action {
 	/**
 	 * Handles the action on a site's Users screen.
 	 *
-	 * Core checks no nonce before this filter on users.php and has already
-	 * dropped its own by the time it fires, so the field print_nonce() adds
-	 * is checked here.
+	 * Checks the nonce from print_nonce(), since core checks none here.
 	 *
 	 * @param string|false $sendback URL to return to.
 	 * @param string       $action   Chosen bulk action.

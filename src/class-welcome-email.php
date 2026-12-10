@@ -206,6 +206,10 @@ final class Welcome_Email {
 	 * @param mixed $previous The meta value read before the send.
 	 */
 	private function restore_record( int $user_id, $previous ): void {
+		if ( $user_id < 1 ) {
+			return;
+		}
+
 		if ( ! is_array( $previous ) ) {
 			delete_user_meta( $user_id, self::META_KEY );
 
@@ -231,6 +235,7 @@ final class Welcome_Email {
 	 * Who receives the email: the user, or the user and the administrator.
 	 *
 	 * @return string 'user' or 'both', as wp_new_user_notification() expects.
+	 * @phpstan-return 'user'|'both'
 	 */
 	private function recipients(): string {
 		/**

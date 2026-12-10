@@ -73,6 +73,16 @@ final class Messages_Test extends Test_Case {
 	}
 
 	/**
+	 * On your own profile it speaks to you.
+	 */
+	public function test_description_on_your_own_profile_speaks_to_you() {
+		$this->assertSame(
+			'Send yourself the welcome email again, with a new link to set your password. Any earlier link stops working.',
+			$this->messages->description( $this->users[1] )
+		);
+	}
+
+	/**
 	 * Nothing recorded means no "Last sent" line.
 	 */
 	public function test_last_sent_is_empty_without_a_record() {

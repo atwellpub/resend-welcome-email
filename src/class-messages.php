@@ -168,13 +168,17 @@ final class Messages {
 	}
 
 	/**
-	 * The profile row's description.
+	 * The profile row's description, addressed to you on your own profile.
 	 *
 	 * @param WP_User $user Recipient.
 	 *
 	 * @return string Message.
 	 */
 	public function description( WP_User $user ): string {
+		if ( get_current_user_id() === $user->ID ) {
+			return __( 'Send yourself the welcome email again, with a new link to set your password. Any earlier link stops working.', 'resend-welcome-email' );
+		}
+
 		return sprintf(
 			/* translators: %s: User's display name. */
 			__( 'Send %s the welcome email again, with a new link to set their password. Any earlier link stops working.', 'resend-welcome-email' ),

@@ -36,13 +36,13 @@ msgstr ""
 msgid "https://codeable.io/developers/hudson-atwell/?ref=99TG1"
 msgstr ""
 
-#: src/admin/class-bulk-action.php:74
+#: src/admin/class-bulk-action.php:85
 #: src/admin/class-user-screens.php:99
 msgid "Resend welcome email"
 msgstr ""
 
 #: src/admin/class-resend-action.php:121
-#: src/class-rest-controller.php:114
+#: src/class-rest-controller.php:116
 msgid "Sorry, you are not allowed to send a welcome email to this user."
 msgstr ""
 
@@ -121,14 +121,18 @@ msgstr ""
 msgid "Last sent %1$s by %2$s."
 msgstr ""
 
+#: src/class-messages.php:179
+msgid "Send yourself the welcome email again, with a new link to set your password. Any earlier link stops working."
+msgstr ""
+
 #. translators: %s: User's display name.
-#: src/class-messages.php:180
+#: src/class-messages.php:184
 #, php-format
 msgid "Send %s the welcome email again, with a new link to set their password. Any earlier link stops working."
 msgstr ""
 
 #. translators: %s: Number of hours.
-#: src/class-messages.php:198
+#: src/class-messages.php:202
 #, php-format
 msgid "%s hour"
 msgid_plural "%s hours"

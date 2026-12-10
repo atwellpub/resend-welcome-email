@@ -81,8 +81,10 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: '24'
+      - name: Install wp-env
+        run: npm install --global @wordpress/env
       - name: Start WordPress with wp-env
-        run: npx -y @wordpress/env@latest start
+        run: wp-env start
       - name: End-to-end checks
         run: bash tests/e2e/run.sh

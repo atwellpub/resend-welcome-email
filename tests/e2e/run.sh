@@ -12,7 +12,8 @@ admin_jar="$(mktemp)"
 editor_jar="$(mktemp)"
 failures=0
 
-wp() { npx wp-env run cli wp "$@" 2>/dev/null | tr -d '\r' | sed '/^[[:space:]]*$/d'; }
+# Status lines from wp-env go to stderr and stay visible in the CI log.
+wp() { wp-env run cli wp "$@" | tr -d '\r' | sed '/^[[:space:]]*$/d'; }
 
 pass() { echo "PASS  $1"; }
 fail() { echo "FAIL  $1"; failures=$((failures + 1)); }

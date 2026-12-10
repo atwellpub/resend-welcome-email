@@ -117,23 +117,29 @@ check "no mail from refused REST calls" "$(mail_count)" "2"
 users_html="$(curl -s -b "$admin_jar" "$base/wp-admin/users.php")"
 grep -q '<option value="resend_welcome_email">Resend welcome email</option>' <<< "$users_html" && pass "Bulk actions menu offers the resend" || fail "Bulk actions menu offers the resend"
 grep -q '>Resend welcome email</a>' <<< "$users_html" && pass "row action reads in sentence case" || fail "row action reads in sentence case"
-bulk_nonce="$(grep -oE 'name="_wpnonce" value="[0-9a-f]+"' <<< "$users_html" | head -n 1 | grep -oE '[0-9a-f]{10}')"
+core_nonce="$(grep -oE 'name="_wpnonce" value="[0-9a-f]+"' <<< "$users_html" | head -n 1 | grep -oE '[0-9a-f]{10}')"
+bulk_nonce="$(grep -oE 'name="resend_welcome_email_bulk_nonce" value="[0-9a-f]+"' <<< "$users_html" | grep -oE '[0-9a-f]{10}' || true)"
+check "Users form carries the plugin's bulk nonce once" "$(grep -o 'name="resend_welcome_email_bulk_nonce"' <<< "$users_html" | wc -l | tr -d ' ')" "1"
 ed_id="$(wp user get ed --field=ID)"
+bulk_html="$(mktemp)"
+# Submits the Users form as a browser does: a GET carrying core's nonce and
+# referer field, which users.php strips in a redirect before it hands an
+# unknown bulk action to plugins. Prints the final status and URL.
 bulk() {
-	curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b "$admin_jar" -e "$base/wp-admin/users.php" \
-		--data-urlencode "_wpnonce=$1" -d "action=resend_welcome_email" -d "users[]=$jane_id" -d "users[]=$ed_id" \
-		"$base/wp-admin/users.php"
+	curl -s -L -o "$bulk_html" -w '%{http_code} %{url_effective}' -b "$admin_jar" -e "$base/wp-admin/users.php" -G \
+		--data-urlencode "_wpnonce=$core_nonce" --data-urlencode "_wp_http_referer=/wp-admin/users.php" \
+		--data-urlencode "resend_welcome_email_bulk_nonce=$1" -d "action=resend_welcome_email" -d "action2=-1" \
+		-d "users[]=$jane_id" -d "users[]=$ed_id" "$base/wp-admin/users.php"
 }
-check "bulk without a valid nonce is refused" "$(bulk 0000000000 | cut -d' ' -f1)" "403"
-check "no mail from the refused bulk request" "$(mail_count)" "2"
-redirect="$(bulk "$bulk_nonce")"
-grep -qE "$notice_re" <<< "$redirect" && pass "bulk resend returns with a notice key" || fail "bulk resend returns with a notice key (got '$redirect')"
+check "bulk with core's nonce alone is refused" "$(bulk "" | cut -d' ' -f1)" "403"
+check "bulk with a forged plugin nonce is refused" "$(bulk 0000000000 | cut -d' ' -f1)" "403"
+check "no mail from the refused bulk requests" "$(mail_count)" "2"
+landed="$(bulk "$bulk_nonce")"
+grep -qE "^200 $base/wp-admin/users\.php\?resend_welcome_email_notice=[0-9a-f-]{36}$" <<< "$landed" && pass "bulk resend lands on the Users list with a notice key" || fail "bulk resend lands on the Users list with a notice key (got '$landed')"
 check "bulk resend mails both users" "$(mail_count)" "4"
-bulk_html="$(curl -s -b "$admin_jar" "${redirect#302 }")"
-grep -q 'Welcome email sent to 2 users: jane and ed.' <<< "$bulk_html" && pass "bulk notice lists both users" || fail "bulk notice lists both users"
-redirect="$(bulk "$bulk_nonce")"
-bulk_html="$(curl -s -b "$admin_jar" "${redirect#302 }")"
-grep -q 'jane and ed got welcome emails moments ago, so those were skipped.' <<< "$bulk_html" && pass "repeat bulk resend skips both" || fail "repeat bulk resend skips both"
+grep -q 'Welcome email sent to 2 users: jane and ed.' "$bulk_html" && pass "bulk notice lists both users" || fail "bulk notice lists both users"
+bulk "$bulk_nonce" > /dev/null
+grep -q 'jane and ed got welcome emails moments ago, so those were skipped.' "$bulk_html" && pass "repeat bulk resend skips both" || fail "repeat bulk resend skips both"
 check "repeat bulk resend sends nothing" "$(mail_count)" "4"
 
 editor_html="$(curl -s -b "$editor_jar" "$base/wp-admin/profile.php")"

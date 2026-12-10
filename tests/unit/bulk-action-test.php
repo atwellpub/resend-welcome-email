@@ -50,6 +50,7 @@ final class Bulk_Action_Test extends Test_Case {
 
 		$this->assertSame( 10, has_filter( 'bulk_actions-users', array( $this->bulk, 'add' ) ) );
 		$this->assertSame( 10, has_filter( 'bulk_actions-users-network', array( $this->bulk, 'add' ) ) );
+		$this->assertSame( 10, has_action( 'restrict_manage_users', array( $this->bulk, 'print_nonce' ) ) );
 		$this->assertSame( 10, has_filter( 'handle_bulk_actions-users', array( $this->bulk, 'handle_site' ) ) );
 		$this->assertSame( 10, has_filter( 'handle_network_bulk_actions-users-network', array( $this->bulk, 'handle_network' ) ) );
 	}
@@ -79,6 +80,29 @@ final class Bulk_Action_Test extends Test_Case {
 	}
 
 	/**
+	 * The Users list form carries the plugin's nonce once, above the table.
+	 */
+	public function test_nonce_is_printed_once_in_the_users_form() {
+		$this->allow_editing();
+
+		Functions\expect( 'wp_nonce_field' )->once()->with( 'resend_welcome_email_bulk', 'resend_welcome_email_bulk_nonce', false );
+
+		$this->bulk->print_nonce( 'top' );
+		$this->bulk->print_nonce( 'bottom' );
+	}
+
+	/**
+	 * People who cannot use the action get no nonce for it.
+	 */
+	public function test_nonce_is_not_printed_for_everyone_else() {
+		$this->deny_everything();
+
+		Functions\expect( 'wp_nonce_field' )->never();
+
+		$this->bulk->print_nonce( 'top' );
+	}
+
+	/**
 	 * Other bulk actions pass through untouched, with no nonce check.
 	 */
 	public function test_other_actions_pass_through() {
@@ -89,11 +113,32 @@ final class Bulk_Action_Test extends Test_Case {
 	}
 
 	/**
-	 * Core does not check the nonce on users.php before the filter, so the action does.
+	 * By the time the filter fires, users.php has redirected without its own
+	 * nonce, so the plugin's nonce is the one checked.
 	 */
-	public function test_site_request_without_the_bulk_nonce_is_refused() {
+	public function test_site_request_without_the_plugin_nonce_is_refused() {
 		$this->allow_editing( 2 );
-		$this->request( array( '_wpnonce' => 'nonce-for-bulk-users-network' ) );
+		$this->request( array() );
+
+		$this->assert_refused( 'handle_site' );
+	}
+
+	/**
+	 * Core's bulk-users nonce does not stand in for the plugin's.
+	 */
+	public function test_site_request_with_only_the_core_nonce_is_refused() {
+		$this->allow_editing( 2 );
+		$this->request( array( '_wpnonce' => 'nonce-for-bulk-users' ) );
+
+		$this->assert_refused( 'handle_site' );
+	}
+
+	/**
+	 * A nonce issued for another action is refused.
+	 */
+	public function test_site_request_with_a_nonce_for_another_action_is_refused() {
+		$this->allow_editing( 2 );
+		$this->request( array( 'resend_welcome_email_bulk_nonce' => 'nonce-for-bulk-users' ) );
 
 		$this->assert_refused( 'handle_site' );
 	}
@@ -115,7 +160,7 @@ final class Bulk_Action_Test extends Test_Case {
 		$this->allow_editing( 2, 3, 9 );
 		$this->users[4] = new \WP_User( 4, 'Ana Lima', 'ana@example.test' );
 		$this->record_send( 3, 30 );
-		$this->request( array( '_wpnonce' => 'nonce-for-bulk-users' ) );
+		$this->request( array( 'resend_welcome_email_bulk_nonce' => 'nonce-for-resend_welcome_email_bulk' ) );
 
 		Functions\expect( 'wp_new_user_notification' )->once()->with( 2, null, 'user' );
 

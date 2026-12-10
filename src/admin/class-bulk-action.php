@@ -28,6 +28,16 @@ final class Bulk_Action {
 	public const ACTION = 'resend_welcome_email';
 
 	/**
+	 * Nonce action for the bulk action on a site's Users screen.
+	 */
+	public const NONCE_ACTION = 'resend_welcome_email_bulk';
+
+	/**
+	 * Name of the field that carries that nonce.
+	 */
+	public const NONCE_FIELD = 'resend_welcome_email_bulk_nonce';
+
+	/**
 	 * Sends welcome emails and decides who may send them.
 	 *
 	 * @var Welcome_Email
@@ -58,6 +68,7 @@ final class Bulk_Action {
 	public function register(): void {
 		add_filter( 'bulk_actions-users', array( $this, 'add' ) );
 		add_filter( 'bulk_actions-users-network', array( $this, 'add' ) );
+		add_action( 'restrict_manage_users', array( $this, 'print_nonce' ) );
 		add_filter( 'handle_bulk_actions-users', array( $this, 'handle_site' ), 10, 3 );
 		add_filter( 'handle_network_bulk_actions-users-network', array( $this, 'handle_network' ), 10, 3 );
 	}
@@ -78,10 +89,31 @@ final class Bulk_Action {
 	}
 
 	/**
+	 * Prints the nonce the site Users screen sends with the bulk action.
+	 *
+	 * For a bulk action it does not know, users.php first redirects to itself
+	 * without _wpnonce and _wp_http_referer, and only then fires
+	 * handle_bulk_actions-users, so the list table's own nonce never reaches
+	 * the handler. A field of the plugin's own survives that redirect. The
+	 * hook fires inside the Users list form, above and below the table; the
+	 * field is printed once.
+	 *
+	 * @param string $which Table navigation being printed: 'top' or 'bottom'.
+	 */
+	public function print_nonce( string $which ): void {
+		if ( 'top' !== $which || ! current_user_can( 'edit_users' ) ) {
+			return;
+		}
+
+		wp_nonce_field( self::NONCE_ACTION, self::NONCE_FIELD, false );
+	}
+
+	/**
 	 * Handles the action on a site's Users screen.
 	 *
-	 * Core does not check the nonce before this filter on users.php, so it is
-	 * checked here.
+	 * Core checks no nonce before this filter on users.php and has already
+	 * dropped its own by the time it fires, so the field print_nonce() adds
+	 * is checked here.
 	 *
 	 * @param string|false $sendback URL to return to.
 	 * @param string       $action   Chosen bulk action.
@@ -94,7 +126,7 @@ final class Bulk_Action {
 			return $sendback;
 		}
 
-		check_admin_referer( 'bulk-users' );
+		check_admin_referer( self::NONCE_ACTION, self::NONCE_FIELD );
 
 		return $this->process( $sendback, $user_ids );
 	}

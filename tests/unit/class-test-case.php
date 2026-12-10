@@ -18,8 +18,8 @@ use Yoast\PHPUnitPolyfills\TestCases\TestCase;
  * Sets up Brain Monkey and the WordPress behaviour every suite relies on.
  *
  * Nonces are modelled as "nonce-for-{action}": check_admin_referer() accepts
- * exactly that value in $_REQUEST['_wpnonce'] and, like WordPress, ends the
- * request with a 403 otherwise. wp_die() throws WP_Die_Exception so a test
+ * exactly that value in the request field it is given ('_wpnonce' unless
+ * told otherwise) and, like WordPress, ends the request with a 403 otherwise. wp_die() throws WP_Die_Exception so a test
  * can assert the status and that nothing ran after it.
  *
  * User meta and site transients live in memory, so a test can read back
@@ -97,9 +97,9 @@ abstract class Test_Case extends TestCase {
 			}
 		);
 		Functions\when( 'check_admin_referer' )->alias(
-			static function ( $action ) {
+			static function ( $action, $query_arg = '_wpnonce' ) {
 				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This is the nonce check.
-				if ( ! isset( $_REQUEST['_wpnonce'] ) || 'nonce-for-' . $action !== $_REQUEST['_wpnonce'] ) {
+				if ( ! isset( $_REQUEST[ $query_arg ] ) || 'nonce-for-' . $action !== $_REQUEST[ $query_arg ] ) {
 					throw new WP_Die_Exception( 'The link you followed has expired.', 403 );
 				}
 

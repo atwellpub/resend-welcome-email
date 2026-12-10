@@ -73,12 +73,15 @@ check "second click inside a minute is throttled" \
 	"$(request "$admin_jar" "$link")" "302 $base/wp-admin/users.php?resend_welcome_email_status=throttled"
 check "throttled click sends nothing" "$(mail_count)" "2"
 
-curl -s -b "$admin_jar" "$base/wp-admin/users.php?resend_welcome_email_status=sent" | grep -q 'Welcome email sent!' \
-	&& pass "success notice is shown" || fail "success notice is shown"
-curl -s -b "$admin_jar" "$base/wp-admin/user-edit.php?user_id=${jane_id}" | grep -q 'user-resend-welcome-email-wrap' \
-	&& pass "profile shows the Welcome Email row" || fail "profile shows the Welcome Email row"
-curl -s -b "$editor_jar" "$base/wp-admin/profile.php" | grep -q 'user-resend-welcome-email-wrap' \
-	&& fail "editor's own profile hides the row" || pass "editor's own profile hides the row"
+# Pages are captured before grepping: `curl | grep -q` under pipefail fails
+# whenever grep matches early and curl is cut off mid-write.
+notice_html="$(curl -s -b "$admin_jar" "$base/wp-admin/users.php?resend_welcome_email_status=sent")"
+grep -q 'Welcome email sent!' <<< "$notice_html" && pass "success notice is shown" || fail "success notice is shown"
+profile_html="$(curl -s -b "$admin_jar" "$base/wp-admin/user-edit.php?user_id=${jane_id}")"
+grep -q 'user-resend-welcome-email-wrap' <<< "$profile_html" && pass "profile shows the Welcome Email row" || fail "profile shows the Welcome Email row"
+editor_html="$(curl -s -b "$editor_jar" "$base/wp-admin/profile.php")"
+grep -q 'Personal Options' <<< "$editor_html" && pass "editor reaches their own profile" || fail "editor reaches their own profile"
+grep -q 'user-resend-welcome-email-wrap' <<< "$editor_html" && fail "editor's own profile hides the row" || pass "editor's own profile hides the row"
 
 echo
 if [ "$failures" -gt 0 ]; then

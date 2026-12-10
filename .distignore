@@ -1,0 +1,20 @@
+# Files that stay out of the WordPress.org package.
+/.data
+/.git
+/.github
+/.product
+/.snapshots
+/.wt
+/bin
+/tests
+/vendor
+.distignore
+.gitattributes
+.gitignore
+.phpunit.result.cache
+composer.json
+composer.lock
+phpcs.xml.dist
+phpstan.neon.dist
+phpunit.xml.dist
+resend-welcome-email-svn.lnk

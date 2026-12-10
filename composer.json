@@ -1,0 +1,49 @@
+{
+	"name": "atwellpub/resend-welcome-email",
+	"description": "Quickly send a new welcome email and password reset link for a user through the user's profile edit area.",
+	"type": "wordpress-plugin",
+	"license": "GPL-2.0-or-later",
+	"authors": [
+		{
+			"name": "Hudson Atwell",
+			"homepage": "https://codeable.io/developers/hudson-atwell/?ref=99TG1"
+		}
+	],
+	"support": {
+		"issues": "https://github.com/atwellpub/resend-welcome-email/issues",
+		"source": "https://github.com/atwellpub/resend-welcome-email"
+	},
+	"require": {
+		"php": ">=7.4"
+	},
+	"require-dev": {
+		"brain/monkey": "^2.6",
+		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+		"phpcompatibility/phpcompatibility-wp": "^2.1",
+		"phpstan/extension-installer": "^1.4",
+		"phpstan/phpstan": "^2.1",
+		"phpunit/phpunit": "^9.6",
+		"szepeviktor/phpstan-wordpress": "^2.0",
+		"wp-coding-standards/wpcs": "^3.1",
+		"yoast/phpunit-polyfills": "^2.0 || ^3.0 || ^4.0"
+	},
+	"config": {
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true,
+			"phpstan/extension-installer": true
+		},
+		"sort-packages": true
+	},
+	"scripts": {
+		"lint": "phpcs",
+		"analyse": "phpstan analyse --memory-limit=1G",
+		"test": "phpunit",
+		"check-size": "bash bin/check-file-size.sh",
+		"check": [
+			"@check-size",
+			"@lint",
+			"@analyse",
+			"@test"
+		]
+	}
+}

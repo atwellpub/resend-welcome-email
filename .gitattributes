@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.mo binary
+
+/.github             export-ignore
+/bin                 export-ignore
+/tests               export-ignore
+/.distignore         export-ignore
+/.gitattributes      export-ignore
+/.gitignore          export-ignore
+/composer.json       export-ignore
+/phpcs.xml.dist      export-ignore
+/phpstan.neon.dist   export-ignore
+/phpunit.xml.dist    export-ignore
+/resend-welcome-email-svn.lnk export-ignore

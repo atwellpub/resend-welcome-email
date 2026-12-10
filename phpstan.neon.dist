@@ -1,0 +1,9 @@
+# szepeviktor/phpstan-wordpress is loaded by phpstan/extension-installer.
+parameters:
+	level: 8
+	paths:
+		- resend-welcome-email.php
+		- src
+	excludePaths:
+		- src/index.php
+		- src/admin/index.php

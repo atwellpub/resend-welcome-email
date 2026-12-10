@@ -44,6 +44,7 @@ Please open a issue on GitHub if you run into an issue. I am accepting pull requ
 = 1.2.0 =
 * Security: The resend action now verifies its nonce, so a link or image on another site can no longer make a logged-in administrator's browser send a welcome email (CSRF).
 * Security: The resend action now checks that the current user can edit the target user, and the link is only shown when they can.
+* Thanks to [Arlyansyah707](https://github.com/Arlyansyah707) for reporting the CSRF issue responsibly.
 * Updating 'Tested up to' to 7.2
 
 = 1.1.9 =

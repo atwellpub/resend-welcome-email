@@ -1,0 +1,8 @@
+{
+	"core": null,
+	"phpVersion": "8.3",
+	"plugins": [ "." ],
+	"mappings": {
+		"wp-content/mu-plugins/resend-welcome-email-e2e-mail-log.php": "./tests/e2e/mail-log.php"
+	}
+}

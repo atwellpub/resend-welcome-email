@@ -11,4 +11,5 @@
 /phpcs.xml.dist      export-ignore
 /phpstan.neon.dist   export-ignore
 /phpunit.xml.dist    export-ignore
+/.wp-env.json        export-ignore
 /resend-welcome-email-svn.lnk export-ignore

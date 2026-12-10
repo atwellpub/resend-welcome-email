@@ -73,3 +73,16 @@ jobs:
         run: composer update --no-interaction --no-progress
       - name: Unit tests
         run: vendor/bin/phpunit
+
+  e2e:
+    name: End to end on the latest WordPress
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Start WordPress with wp-env
+        run: npx -y @wordpress/env@latest start
+      - name: End-to-end checks
+        run: bash tests/e2e/run.sh

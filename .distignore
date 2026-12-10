@@ -8,6 +8,7 @@
 /bin
 /tests
 /vendor
+.wp-env.json
 .distignore
 .gitattributes
 .gitignore

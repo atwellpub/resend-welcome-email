@@ -32,9 +32,11 @@ final class Autoloader {
 			static function ( string $class_name ) use ( $prefix, $base_dir ): void {
 				$file = self::file_for( $class_name, $prefix, $base_dir );
 
-				if ( null !== $file && is_readable( $file ) ) {
-					require_once $file;
+				if ( null === $file || ! is_readable( $file ) ) {
+					return;
 				}
+
+				require_once $file;
 			}
 		);
 	}

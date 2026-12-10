@@ -69,13 +69,14 @@
 		} )
 			.then( function ( response ) {
 				notify( 'success', response.message );
+				setBusy( false, label );
 
-				if ( lastSent && response.last_sent ) {
-					lastSent.textContent = response.last_sent;
-					lastSent.hidden = false;
+				if ( ! lastSent || ! response.last_sent ) {
+					return;
 				}
 
-				setBusy( false, label );
+				lastSent.textContent = response.last_sent;
+				lastSent.hidden = false;
 			} )
 			.catch( function ( error ) {
 				const code = error && error.code ? error.code : '';

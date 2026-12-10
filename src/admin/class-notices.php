@@ -98,15 +98,7 @@ final class Notices {
 		}
 
 		if ( 1 === $total ) {
-			if ( $sent ) {
-				return $this->notice( 'success', $this->messages->sent( $sent[0] ) );
-			}
-
-			if ( $throttled ) {
-				return $this->notice( 'warning', $this->messages->throttled( $throttled[0] ) );
-			}
-
-			return $this->notice( 'error', $failed ? $this->messages->failed( $failed ) : $this->messages->denied( $denied ) );
+			return $this->single( $sent, $throttled, $failed, $denied );
 		}
 
 		$parts = array();
@@ -127,15 +119,7 @@ final class Notices {
 			$parts[] = $this->messages->denied( $denied );
 		}
 
-		if ( count( $sent ) === $total ) {
-			$type = 'success';
-		} elseif ( ! $sent && ! $throttled ) {
-			$type = 'error';
-		} else {
-			$type = 'warning';
-		}
-
-		return $this->notice( $type, implode( ' ', $parts ) );
+		return $this->notice( $this->bulk_type( count( $sent ), count( $throttled ), $total ), implode( ' ', $parts ) );
 	}
 
 	/**
@@ -149,6 +133,53 @@ final class Notices {
 		$args[] = Notice_Store::ARG;
 
 		return $args;
+	}
+
+	/**
+	 * The notice for one user: exactly one of the lists holds them.
+	 *
+	 * @param WP_User[] $sent      Sent.
+	 * @param WP_User[] $throttled Skipped because they got one moments ago.
+	 * @param WP_User[] $failed    WordPress could not send.
+	 * @param WP_User[] $denied    The current user may not send to them.
+	 *
+	 * @return array{type: string, message: string} The notice.
+	 */
+	private function single( array $sent, array $throttled, array $failed, array $denied ): array {
+		if ( $sent ) {
+			return $this->notice( 'success', $this->messages->sent( $sent[0] ) );
+		}
+
+		if ( $throttled ) {
+			return $this->notice( 'warning', $this->messages->throttled( $throttled[0] ) );
+		}
+
+		if ( $failed ) {
+			return $this->notice( 'error', $this->messages->failed( $failed ) );
+		}
+
+		return $this->notice( 'error', $this->messages->denied( $denied ) );
+	}
+
+	/**
+	 * The notice type for several users.
+	 *
+	 * @param int $sent      How many were sent.
+	 * @param int $throttled How many were skipped as sent moments ago.
+	 * @param int $total     How many were selected and still exist.
+	 *
+	 * @return string success when all were sent, error when none could be, warning otherwise.
+	 */
+	private function bulk_type( int $sent, int $throttled, int $total ): string {
+		if ( $sent === $total ) {
+			return 'success';
+		}
+
+		if ( 0 === $sent && 0 === $throttled ) {
+			return 'error';
+		}
+
+		return 'warning';
 	}
 
 	/**
@@ -179,9 +210,11 @@ final class Notices {
 		foreach ( $user_ids as $user_id ) {
 			$user = get_userdata( $user_id );
 
-			if ( $user instanceof WP_User ) {
-				$users[] = $user;
+			if ( ! $user instanceof WP_User ) {
+				continue;
 			}
+
+			$users[] = $user;
 		}
 
 		return $users;

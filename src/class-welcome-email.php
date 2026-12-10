@@ -122,11 +122,7 @@ final class Welcome_Email {
 		remove_action( 'wp_mail_failed', $listener );
 
 		if ( $failed ) {
-			if ( is_array( $previous ) ) {
-				update_user_meta( $user->ID, self::META_KEY, $previous );
-			} else {
-				delete_user_meta( $user->ID, self::META_KEY );
-			}
+			$this->restore_record( $user->ID, $previous );
 
 			return false;
 		}
@@ -201,6 +197,22 @@ final class Welcome_Email {
 	public function link_lifetime(): int {
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter, read to describe the link accurately.
 		return (int) apply_filters( 'password_reset_expiration', DAY_IN_SECONDS );
+	}
+
+	/**
+	 * Puts back the record that was there before a failed send.
+	 *
+	 * @param int   $user_id  Recipient's user ID.
+	 * @param mixed $previous The meta value read before the send.
+	 */
+	private function restore_record( int $user_id, $previous ): void {
+		if ( ! is_array( $previous ) ) {
+			delete_user_meta( $user_id, self::META_KEY );
+
+			return;
+		}
+
+		update_user_meta( $user_id, self::META_KEY, $previous );
 	}
 
 	/**

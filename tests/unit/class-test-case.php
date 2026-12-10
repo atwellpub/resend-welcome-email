@@ -77,6 +77,7 @@ abstract class Test_Case extends TestCase {
 		);
 		Functions\when( 'wp_die' )->alias(
 			static function ( $message = '', $title = '', $args = array() ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Test double; the message is never printed.
 				throw new WP_Die_Exception( (string) $message, (int) ( $args['response'] ?? 500 ) );
 			}
 		);

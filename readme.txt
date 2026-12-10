@@ -5,8 +5,8 @@ License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: users, welcome-email, user-management, support
 Requires at least: 4.3.1
-Tested up to: 4.9.4
-Stable Tag: 1.1.9
+Tested up to: 7.2
+Stable Tag: 1.2.0
 Requires PHP: 5.3
 
 Quickly send a new welcome email and password reset link for a user through the user's profile edit area.
@@ -40,6 +40,11 @@ This extension has a public GitHub page where users can contribute fixes and imp
 Please open a issue on GitHub if you run into an issue. I am accepting pull requests too, so fire away.
 
 == Changelog ==
+
+= 1.2.0 =
+* Security: The resend action now verifies its nonce, so a link or image on another site can no longer make a logged-in administrator's browser send a welcome email (CSRF).
+* Security: The resend action now checks that the current user can edit the target user, and the link is only shown when they can.
+* Updating 'Tested up to' to 7.2
 
 = 1.1.9 =
 * Adding fr_FR translations (shoutout to Thibaut Ninove)

@@ -3,7 +3,7 @@
 Plugin Name: Resend Welcome Email
 Plugin URI:  http://www.twitter.com/atwellpub
 Description: Quickly send a new welcome email and password reset link for a user through the user's profile edit area.
-Version:     1.1.9
+Version:     1.2.0
 Author:      Hudson Atwell
 Author URI:  https://codeable.io/developers/hudson-atwell/?ref=99TG1
 Text Domain: resend-welcome-email
@@ -58,7 +58,7 @@ if ( ! class_exists( 'Resend_Welcome_Email' ) ) {
 		 *  Defines constants.
 		 */
 		public static function define_constants() {
-			define( 'RESEND_WELCOME_EMAIL_CURRENT_VERSION', '1.1.9' );
+			define( 'RESEND_WELCOME_EMAIL_CURRENT_VERSION', '1.2.0' );
 			define( 'RESEND_WELCOME_EMAIL_FILE', __FILE__ );
 			define( 'RESEND_WELCOME_EMAIL_URLPATH', plugins_url( ' ', __FILE__ ) );
 			define( 'RESEND_WELCOME_EMAIL_PATH', WP_PLUGIN_DIR . '/' . plugin_basename( dirname( __FILE__ ) ) . '/' );
@@ -104,6 +104,12 @@ if ( ! class_exists( 'Resend_Welcome_Email' ) ) {
 
 		/**
 		 * Listens for email send commands and fires them.
+		 *
+		 * The request must carry the nonce issued by send_welcome_email_url() for
+		 * the same user, so a link planted on another site cannot trigger a send
+		 * from a logged-in administrator's browser (CSRF).
+		 *
+		 * @since 1.2.0 Verifies the nonce and the per-user edit_user capability.
 		 */
 		public static function add_admin_listeners() {
 			if ( ! isset( $_GET['action'] ) ||
@@ -112,8 +118,22 @@ if ( ! class_exists( 'Resend_Welcome_Email' ) ) {
 				return;
 			}
 
+			$user_id = isset( $_GET['user_id'] ) ? absint( $_GET['user_id'] ) : 0;
+
+			/* Dies with a 403 when the nonce is missing, invalid or for another user */
+			check_admin_referer( 'send_welcome_email_' . $user_id );
+
+			if ( ! $user_id || ! current_user_can( 'edit_user', $user_id ) ) {
+				wp_die(
+					esc_html__( 'Sorry, you are not allowed to send a welcome email to this user.', 'resend-welcome-email' ),
+					403
+				);
+			}
+
 			/* Resend welcome email */
-			self::resend_welcome_email();
+			if ( ! self::resend_welcome_email( $user_id ) ) {
+				return;
+			}
 
 			/* Register success notice */
 			add_action( 'admin_notices', array( __CLASS__, 'define_notice' ) );
@@ -132,13 +152,17 @@ if ( ! class_exists( 'Resend_Welcome_Email' ) ) {
 		}
 
 		/**
-		 * Helper function. Returns the switch to or switch back URL for a given user.
+		 * Helper function. Returns the nonced "resend welcome email" URL for a given user.
 		 *
-		 * @param  WP_User $user The user to be switched to.
+		 * @param  WP_User $user The user the welcome email would be sent to.
 		 *
-		 * @return string|bool The required URL, or false if there's no old user or the user doesn't have the required capability.
+		 * @return string|bool The required URL, or false if the current user cannot edit that user.
 		 */
 		public static function send_welcome_email_url( WP_User $user ) {
+			if ( ! current_user_can( 'edit_user', $user->ID ) ) {
+				return false;
+			}
+
 			return esc_url( wp_nonce_url( add_query_arg( array(
 					'action'  => 'resend_welcome_email',
 					'user_id' => $user->ID,
@@ -150,20 +174,25 @@ if ( ! class_exists( 'Resend_Welcome_Email' ) ) {
 		/**
 		 * Resends the welcome email.
 		 *
+		 * Callers are responsible for authorising the request first; see
+		 * add_admin_listeners().
+		 *
+		 * @since 1.2.0 Takes the user ID as an argument instead of reading $_GET.
+		 *
+		 * @param int $user_id ID of the user to send the welcome email to.
+		 *
 		 * @return bool|WP_User WP_User object on success, false on failure.
 		 */
-		public static function resend_welcome_email() {
-			if ( ! isset( $_GET['user_id'] ) ) {
-				return false;
-			}
+		public static function resend_welcome_email( $user_id ) {
+			$user_id = absint( $user_id );
 
-			$user_id = $_GET['user_id'];
-
-			if ( ! $user = get_userdata( $user_id ) ) {
+			if ( ! $user_id || ! ( $user = get_userdata( $user_id ) ) ) {
 				return false;
 			}
 
 			wp_new_user_notification( $user_id, null, 'both' );
+
+			return $user;
 		}
 
 		/**
